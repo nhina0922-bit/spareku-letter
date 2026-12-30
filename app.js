@@ -13,7 +13,7 @@ async function start() {
   if (!data.session) {
     const { error } = await supabase.auth.signInAnonymously();
     if (error) {
-      status.textContent = '接続できませんでした。';
+      status.textContent = '接続エラー：' + error.message;
       return false;
     }
   }
