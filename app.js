@@ -4,20 +4,32 @@ const main = document.querySelector('main');
 const textarea = main.querySelector('textarea');
 const button = main.querySelector('button');
 
-const status = document.createElement('p');
-button.after(status);
+let status = document.getElementById('status');
+
+if (!status) {
+  status = document.createElement('p');
+  button.after(status);
+}
 
 async function start() {
-  const { data } = await supabase.auth.getSession();
+  try {
+    const { data, error } = await supabase.auth.getSession();
 
-  if (!data.session) {
-    const { error } = await supabase.auth.signInAnonymously();
-    if (error) {
-      status.textContent = '接続エラー：' + error.message;
-      return false;
+    if (error) throw error;
+
+    if (!data.session) {
+      const { error: loginError } =
+        await supabase.auth.signInAnonymously();
+
+      if (loginError) throw loginError;
     }
+
+    return true;
+  } catch (error) {
+    status.textContent =
+      '接続エラー：' + (error.message || error);
+    return false;
   }
-  return true;
 }
 
 button.addEventListener('click', async () => {
@@ -31,7 +43,7 @@ button.addEventListener('click', async () => {
   if (!confirm('この内容で手紙を送りますか？')) return;
 
   button.disabled = true;
-  status.textContent = '送信中…';
+  status.textContent = '接続中…';
 
   try {
     if (!await start()) return;
@@ -50,7 +62,8 @@ button.addEventListener('click', async () => {
     status.textContent = '手紙を送信しました！';
     textarea.value = '';
   } catch (error) {
-    status.textContent = '送信できませんでした。もう一度試してね。';
+    status.textContent =
+      '送信エラー：' + (error.message || error);
   } finally {
     button.disabled = false;
   }
